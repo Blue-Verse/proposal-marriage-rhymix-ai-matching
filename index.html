@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="결혼정보 Rhymix 연동 AI 매칭 시스템 및 대시보드 구축 — 프로젝트 제안서" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['SUIT Variable', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          },
+          colors: {
+            brand: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              200: '#bae6fd',
+              600: '#0284c7',
+              700: '#0369a1'
+            }
+          },
+          boxShadow: {
+            soft: '0 10px 30px -18px rgba(15, 23, 42, 0.35)'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root { color-scheme: light; font-size: 16px; /* 12pt minimum base */ }
+    body {
+      font-family: 'SUIT Variable', sans-serif;
+      font-size: 1rem; /* 16px = 12pt */
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(14, 165, 233, 0.08), transparent 42%),
+        radial-gradient(circle at 88% 82%, rgba(2, 132, 199, 0.06), transparent 48%);
+    }
+
+    /* ─── doc-content typography (from harmony-link-be) ─── */
+    .doc-content h1, .doc-content h2, .doc-content h3, .doc-content h4 {
+      color: rgb(15 23 42); font-weight: 700; letter-spacing: -0.01em;
+      line-height: 1.3; margin-top: 1.6em; margin-bottom: 0.7em;
+    }
+    .doc-content h1 { font-size: 2rem; margin-top: 0.2em; }
+    .doc-content h2 { font-size: 1.4rem; }
+    .doc-content h3 { font-size: 1.15rem; }
+    .doc-content p, .doc-content li {
+      color: rgb(51 65 85); line-height: 1.8; font-size: 1rem;
+    }
+    .doc-content p, .doc-content ul, .doc-content ol,
+    .doc-content table, .doc-content pre, .doc-content blockquote {
+      margin-bottom: 1rem;
+    }
+    .doc-content ul, .doc-content ol { padding-left: 1.2rem; }
+    .doc-content ul { list-style: disc; }
+    .doc-content ol { list-style: decimal; }
+    .doc-content table {
+      width: 100%; border-collapse: collapse;
+      border: 1px solid rgb(226 232 240); border-radius: 0.75rem;
+      overflow: hidden; font-size: 1rem;
+    }
+    .doc-content th, .doc-content td {
+      border: 1px solid rgb(226 232 240); padding: 0.7rem 0.8rem;
+      text-align: left; vertical-align: top;
+    }
+    .doc-content th {
+      background: rgb(248 250 252); color: rgb(30 41 59); font-weight: 600;
+    }
+    .doc-content pre, .doc-content code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    .doc-content pre {
+      background: rgb(15 23 42); color: rgb(226 232 240);
+      padding: 1rem; border-radius: 0.75rem; overflow-x: auto;
+      font-size: 1rem; line-height: 1.65;
+    }
+    .doc-content p code, .doc-content li code,
+    .doc-content td code, .doc-content th code {
+      background: rgb(241 245 249); color: rgb(15 23 42);
+      border: 1px solid rgb(226 232 240); border-radius: 0.4rem;
+      padding: 0.08rem 0.4rem; font-size: 1em;
+    }
+    .doc-content blockquote {
+      border-left: 3px solid rgb(14 165 233); padding-left: 0.85rem;
+      color: rgb(71 85 105); background: rgb(240 249 255);
+      border-radius: 0.5rem; padding-top: 0.55rem; padding-bottom: 0.55rem;
+    }
+
+    /* ─── 12pt (16px) minimum font size ─── */
+    .text-xs { font-size: 1rem !important; }
+
+    /* ─── Timeline ─── */
+    .timeline { position: relative; padding-left: 2rem; }
+    .timeline::before {
+      content: ''; position: absolute; left: 0.6rem; top: 0.25rem; bottom: 0.25rem;
+      width: 2px; background: rgb(186 230 253);
+    }
+    .timeline-item { position: relative; margin-bottom: 1.75rem; }
+    .timeline-item::before {
+      content: ''; position: absolute; left: -1.65rem; top: 0.35rem;
+      width: 0.75rem; height: 0.75rem; border-radius: 50%;
+      background: rgb(2 132 199); border: 3px solid rgb(224 242 254);
+    }
+
+    /* ─── Page sections ─── */
+    .page-section { display: none; }
+    .page-section.active { display: block; }
+
+    /* ─── Mobile sidebar toggle ─── */
+    #sidebar-backdrop { display: none; }
+    #sidebar-backdrop.open { display: block; }
+    @media (max-width: 1023px) {
+      #sidebar { transform: translateX(-100%); transition: transform 0.2s ease; position: fixed; top: 0; left: 0; z-index: 40; height: 100vh; width: 80vw; max-width: 320px; }
+      #sidebar.open { transform: translateX(0); }
+    }
+  </style>
+  <title>결혼정보 Rhymix 연동 AI 매칭 시스템 및 대시보드 구축 — 프로젝트 제안서</title>
+</head>
+<body class="text-slate-800 font-sans antialiased">
+  <div class="mx-auto max-w-7xl px-4 py-6 md:px-8 md:py-10">
+
+    <!-- ─── Header ─── -->
+    <header class="mb-6 rounded-2xl border border-slate-200/70 bg-white/85 px-5 py-3 shadow-soft backdrop-blur">
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="sidebar-toggle" class="lg:hidden inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-sm font-medium text-slate-700 hover:border-sky-300 hover:text-sky-700">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          메뉴
+        </button>
+        <a href="#home" class="inline-flex items-center shrink-0 text-sm font-bold tracking-tight text-slate-800">
+          프로젝트 제안서
+        </a>
+        <div class="hidden sm:block ml-auto text-right">
+          <p class="text-sm font-semibold tracking-[0.04em] text-sky-700/90">결혼정보 Rhymix 연동 AI 매칭 시스템 및 대시보드 구축</p>
+          <p class="text-xs text-slate-400">프로젝트 제안서</p>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+
+      <!-- ─── Sidebar ─── -->
+      <div id="sidebar-backdrop" class="fixed inset-0 bg-black/30 z-30 lg:hidden" onclick="closeSidebar()"></div>
+      <aside id="sidebar" class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 shadow-soft backdrop-blur lg:sticky lg:top-6 lg:h-[calc(100vh-4rem)] lg:overflow-auto">
+        <nav id="nav" class="space-y-1">
+          <a href="#home" data-page="home" class="nav-link block rounded-xl border px-3 py-2 text-sm border-sky-200 bg-sky-50 font-medium text-sky-700">홈</a>
+          <div class="my-3 border-t border-slate-200"></div>
+          <p class="mb-2 mt-1 px-1 text-sm font-semibold tracking-[0.14em] text-slate-400">제안서</p>
+          <a href="#overview" data-page="overview" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">프로젝트 소개</a>
+          <a href="#estimate" data-page="estimate" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">견적서</a>
+          <a href="#manday" data-page="manday" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">공수계산서</a>
+          <a href="#prd" data-page="prd" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">PRD</a>
+          <div class="my-3 border-t border-slate-200"></div>
+          <p class="mb-2 mt-1 px-1 text-sm font-semibold tracking-[0.14em] text-slate-400">일정 & 경험</p>
+          <a href="#timeline" data-page="timeline" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">일정 제안</a>
+          <a href="#portfolio" data-page="portfolio" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">유사 프로젝트 경험</a>
+        </nav>
+      </aside>
+
+      <!-- ─── Main Content ─── -->
+      <main class="min-w-0">
+
+        <!-- PAGE: Home -->
+        <div id="page-home" class="page-section active space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-6 shadow-soft backdrop-blur md:p-8">
+            <p class="mb-2 text-xs font-semibold tracking-[0.2em] text-sky-700/80">프로젝트 제안서</p>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900 md:text-3xl">결혼정보 Rhymix 연동 AI 매칭 시스템 및 대시보드 구축</h1>
+            <p class="mt-3 max-w-3xl text-sm leading-7 text-slate-600 md:text-base">기존 Rhymix 시스템과 2만 명 회원 DB를 그대로 유지하면서, LLM 기반 비정형 데이터 정형화 파이프라인과 결/S.F.C 매칭 알고리즘, 실무형 매니저 대시보드, 고객용 성향 테스트 UI를 독립 구축하여 API로 연동합니다. PII 마스킹을 내장한 안전한 데이터 파이프라인으로 매칭 정확도와 매니저 업무 효율을 동시에 끌어올립니다.</p>
+            <div class="mt-4 flex flex-wrap items-center gap-2">
+              <span class="inline-flex rounded-full border border-sky-200 bg-sky-100 px-2.5 py-1 text-sm font-semibold tracking-[0.12em] text-sky-700">30,600,000원 (VAT 별도)</span>
+              <span class="inline-flex rounded-full border border-sky-200 bg-sky-100 px-2.5 py-1 text-sm font-semibold tracking-[0.12em] text-sky-700">90일</span>
+              <span class="inline-flex rounded-full border border-amber-200 bg-amber-100 px-2.5 py-1 text-sm font-semibold tracking-[0.12em] text-amber-700">웹 · 중개/매칭 플랫폼 · AI</span>
+              <a href="https://www.wishket.com/project/155988/" target="_blank" rel="noopener noreferrer"
+                 class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-sm font-medium text-slate-500 transition hover:border-sky-300 hover:text-sky-700">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                원본 공고
+              </a>
+            </div>
+          </div>
+
+          <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <a href="#overview" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-sky-100 text-sky-700 border-sky-200">소개</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">프로젝트 소개</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">프로젝트 분석, 핵심 요구사항 정리, 제안 포인트</p>
+            </a>
+            <a href="#estimate" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-sky-100 text-sky-700 border-sky-200">비용</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">견적서</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">항목별 비용 산출 근거 및 상세 견적</p>
+            </a>
+            <a href="#manday" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-sky-100 text-sky-700 border-sky-200">공수</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">공수계산서</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">기능별 개발 공수(man-day) 산출 내역</p>
+            </a>
+            <a href="#prd" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-amber-100 text-amber-700 border-amber-200">기획</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">PRD</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">기능 요구사항 정의서, 사용자 스토리, 기술 제약</p>
+            </a>
+            <a href="#timeline" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-amber-100 text-amber-700 border-amber-200">일정</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">일정 제안</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">단계별 마일스톤 및 산출물 일정표</p>
+            </a>
+            <a href="#portfolio" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-amber-100 text-amber-700 border-amber-200">경험</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">유사 프로젝트 경험</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">유사 프로젝트 수행 경험 및 기술 스택</p>
+            </a>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">2만 명</p>
+              <p class="mt-1 text-xs text-slate-500">회원 데이터 정형화</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">LLM</p>
+              <p class="mt-1 text-xs text-slate-500">비정형→정형 파이프라인</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">결 / S.F.C</p>
+              <p class="mt-1 text-xs text-slate-500">매칭 알고리즘 기획·개발</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">90일</p>
+              <p class="mt-1 text-xs text-slate-500">풀스펙 구축 (기획~오픈)</p>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-sky-200/70 bg-gradient-to-br from-sky-50 to-brand-50 p-6 text-center shadow-soft md:p-10">
+            <h2 class="text-xl font-bold tracking-tight text-slate-900 md:text-2xl">함께 만들어 가겠습니다</h2>
+            <p class="mx-auto mt-3 max-w-lg text-sm leading-7 text-slate-600">각 메뉴를 클릭하시면 상세 내용을 확인하실 수 있습니다.</p>
+          </div>
+        </div>
+
+        <!-- PAGE: 프로젝트 소개 -->
+        <div id="page-overview" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>프로젝트 소개</h1>
+              <blockquote>기존 Rhymix 시스템과 2만 명 회원 DB를 유지하면서, LLM 정형화 파이프라인 · 결/S.F.C 매칭 알고리즘 · 매니저 대시보드 · 고객용 성향 테스트 UI를 독립 구축하여 API로 연동하는 풀스펙 프로젝트입니다.</blockquote>
+
+              <h2>프로젝트 개요</h2>
+              <table>
+                <tr><th>항목</th><th>내용</th></tr>
+                <tr><td>프로젝트명</td><td><a href="https://www.wishket.com/project/155988/" target="_blank" rel="noopener noreferrer" class="text-sky-700 underline decoration-sky-300 hover:decoration-sky-500">결혼정보 Rhymix 연동 AI 매칭 시스템 및 대시보드 구축</a></td></tr>
+                <tr><td>카테고리</td><td>웹 · 중개/매칭 플랫폼 · AI(LLM)</td></tr>
+                <tr><td>제안 금액</td><td>30,600,000원 (VAT 별도)</td></tr>
+                <tr><td>제안 기간</td><td>90일</td></tr>
+                <tr><td>핵심 기술</td><td>Python · LangChain · OpenAI API · React · FastAPI/Node.js · MySQL · Rhymix(PHP) · Docker · AWS</td></tr>
+              </table>
+
+              <h2>핵심 요구사항 분석</h2>
+              <ul>
+                <li><strong>기존 시스템 무중단 유지</strong> — Rhymix CMS와 2만 명 회원 DB를 그대로 두고, 별도 AI 대시보드를 React로 구축하여 DB와 REST API로 통신 (클라이언트 권장 방식)</li>
+                <li><strong>LLM 비정형 데이터 정형화</strong> — 과거 상담 일지 등 비정형 텍스트를 LLM으로 결 유형 및 S.F.C 가중치 점수로 자동 추출, Rhymix DB 확장 변수에 매핑</li>
+                <li><strong>PII 자동 마스킹</strong> — 이름·연락처 등 민감정보를 외부 LLM API 전송 전 마스킹 처리하는 보안 파이프라인 내장</li>
+                <li><strong>매칭 로직 기획 포함</strong> — 명문화된 채점 기준이 부재하므로, 과거 데이터 분석을 통해 결/S.F.C 평가 기준(로직)을 직접 수립하는 기획 업무 포함</li>
+                <li><strong>2만 건 배치 안정성</strong> — 대량 데이터 배치 처리 시 누락·서버 다운이 없도록 재시도·체크포인트 기반 안정적 파이프라인 설계</li>
+                <li><strong>고객용 성향 테스트 UI</strong> — 데이터 부족 회원 식별 → 간이 성향 테스트 웹 자체 개발 → 응답을 Rhymix DB에 실시간 연동</li>
+                <li><strong>실무형 매니저 대시보드</strong> — 남녀 회원 교차 분석 매칭 점수, AI 추천 상대 순위 정렬, 화면 이동 없는 우측 패널 상세 프로필·S.F.C 분석표</li>
+              </ul>
+
+              <h2>제안 포인트</h2>
+              <p><strong>1. PHP(Rhymix) ↔ Python AI 엔진 분리형 아키텍처 경험</strong><br/>
+              레거시 CMS를 건드리지 않고 별도 AI 서비스를 REST API로 연동하는 분리형 구조는 당사의 핵심 수행 경험과 정확히 일치합니다. Rhymix DB(MySQL)를 단일 진실 공급원(Source of Truth)으로 두고, Python 파이프라인이 읽기→정제→쓰기를 수행하며, React 대시보드는 BFF API를 통해서만 데이터에 접근하도록 책임을 명확히 분리합니다.</p>
+              <p><strong>2. LLM 비정형 데이터 정제 & 프롬프트 엔지니어링 실전 경험</strong><br/>
+              AI 보고서 자동 생성 및 문서 인텔리전스(비정형 문서 → 구조화 데이터 변환, 요구사항 추출) 파이프라인을 운영 환경에서 구축한 경험을 보유하고 있습니다. 결/S.F.C 채점 기준을 단계적으로 정의하고, Few-shot 프롬프트 + 스키마 강제 출력(JSON Schema)으로 추출 일관성을 확보합니다.</p>
+              <p><strong>3. 민감정보(PII) 보안 처리 역량</strong><br/>
+              금융·헬스케어 도메인에서 KYC·민감정보·전자서명 데이터를 다룬 경험을 바탕으로, 외부 LLM 전송 전 PII 마스킹(정규식 + NER 기반 탐지), 마스킹 매핑 테이블 분리 저장, 전송 로그 감사 추적을 설계에 반영합니다.</p>
+              <p><strong>4. 매칭 플랫폼 알고리즘 설계 경험</strong><br/>
+              프로필 기반 매칭/탐색 플랫폼을 풀스택으로 구축한 경험이 있어, 결 유형 × S.F.C 가중치 교차 분석으로 적합도 점수를 산출하고 순위화하는 매칭 엔진 설계에 강점이 있습니다.</p>
+              <p><strong>5. 데이터 부족 시에도 진행 가능한 기획 주도형 접근</strong><br/>
+              명문화된 채점 기준표가 없는 상황을 전제로, 착수 3주차까지 샘플 데이터 분석 → 채점 로직 정의서 → 프롬프트 확정의 기획 마일스톤을 우선 수행하여 리스크를 조기에 해소합니다.</p>
+
+              <h2>사용 기술 및 툴</h2>
+              <h3>개발 기술</h3>
+              <div class="flex flex-wrap gap-2 not-prose mb-4">
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">Python</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">LangChain</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">OpenAI API</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">FastAPI</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">Node.js</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">React</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">TypeScript</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">MySQL</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">Rhymix (PHP)</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">Docker</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-700">AWS</span>
+              </div>
+              <h3>협업 및 커뮤니케이션</h3>
+              <div class="flex flex-wrap gap-2 not-prose">
+                <span class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700">Slack / 카카오톡</span>
+                <span class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700">Zoom / Google Meet</span>
+                <span class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700">Notion / Google Docs</span>
+                <span class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700">GitHub Issues</span>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- PAGE: 견적서 -->
+        <div id="page-estimate" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>견적서</h1>
+              <blockquote>본 견적서는 프로젝트 요구사항 분석을 기반으로 산출되었습니다.</blockquote>
+
+              <h2>견적 요약</h2>
+              <table>
+                <tr><th>항목</th><th>내용</th></tr>
+                <tr><td>프로젝트명</td><td>결혼정보 Rhymix 연동 AI 매칭 시스템 및 대시보드 구축</td></tr>
+                <tr><td>제안 금액</td><td><strong>30,600,000원 (VAT 별도)</strong></td></tr>
+                <tr><td>제안 기간</td><td>90일</td></tr>
+                <tr><td>견적 유효기간</td><td>제안일로부터 30일</td></tr>
+              </table>
+
+              <h2>상세 견적 내역</h2>
+              <table>
+                <thead>
+                  <tr><th>구분</th><th>항목</th><th>수량</th><th>단가</th><th>금액</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>기획</td><td>매칭 로직(결/S.F.C) 기획, PRD, UI/UX 설계</td><td>1식</td><td>-</td><td>5,500,000원</td></tr>
+                  <tr><td>디자인</td><td>매니저 대시보드 + 고객용 테스트 UI Figma 디자인</td><td>1식</td><td>-</td><td>3,700,000원</td></tr>
+                  <tr><td>AI 데이터 파이프라인</td><td>LLM 정제, PII 마스킹, 2만 건 배치, 프롬프트 엔지니어링</td><td>1식</td><td>-</td><td>6,700,000원</td></tr>
+                  <tr><td>AI 매칭 엔진</td><td>결×S.F.C 교차 분석 적합도 산출·순위화 알고리즘</td><td>1식</td><td>-</td><td>4,000,000원</td></tr>
+                  <tr><td>프론트엔드</td><td>React 매니저 대시보드 + 성향 테스트 웹</td><td>1식</td><td>-</td><td>5,500,000원</td></tr>
+                  <tr><td>백엔드</td><td>Rhymix DB 연동 REST API, 확장 변수 매핑</td><td>1식</td><td>-</td><td>3,700,000원</td></tr>
+                  <tr><td>QA/마이그레이션/배포</td><td>2만 건 마이그레이션, 통합 테스트, 배포</td><td>1식</td><td>-</td><td>1,500,000원</td></tr>
+                </tbody>
+                <tfoot>
+                  <tr><th colspan="4">합계 (VAT 별도)</th><th>30,600,000원</th></tr>
+                </tfoot>
+              </table>
+
+              <h2>산정 근거</h2>
+              <p>전체 기능을 작업 단위(M/D)로 분해하여 산출하였으며, 유사 프로젝트(LLM 데이터 정제 파이프라인, AI 보고서 대시보드, 매칭 플랫폼) 수행 경험을 통해 검증된 설계·코드 자산을 재활용하여 효율적으로 구성하였습니다. 매칭 로직이 명문화되어 있지 않은 점을 고려해 데이터 분석·기획 비중을 충분히 반영하였습니다.</p>
+
+              <h2>포함 사항</h2>
+              <ul>
+                <li>소스 코드 전체 이관 (파이프라인 · 대시보드 · 테스트 UI · API)</li>
+                <li>매칭 로직 정의서, API 명세서, DB 확장 스키마, 마이그레이션 결과 리포트, 관리자 매뉴얼</li>
+                <li>Figma 디자인 원본 파일</li>
+                <li>1개월 무상 하자 보수</li>
+                <li>배포 환경 세팅 (1회)</li>
+              </ul>
+
+              <h2>불포함 사항</h2>
+              <ul>
+                <li>서버 호스팅 비용 (AWS 등)</li>
+                <li>OpenAI 등 외부 LLM API 사용 토큰 비용</li>
+                <li>도메인 구매 비용</li>
+                <li>하자 보수 기간 이후 유지보수</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <!-- PAGE: 공수계산서 -->
+        <div id="page-manday" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>공수계산서</h1>
+              <blockquote>기능별 개발 공수(Man-Day)를 산출하여 일정과 비용의 근거를 제시합니다.</blockquote>
+
+              <h2>공수 요약</h2>
+              <table>
+                <tr><th>구분</th><th>공수 (M/D)</th><th>비율</th></tr>
+                <tr><td>기획/설계 (매칭 로직 포함)</td><td>18 M/D</td><td>19%</td></tr>
+                <tr><td>디자인</td><td>12 M/D</td><td>12%</td></tr>
+                <tr><td>AI 데이터 파이프라인</td><td>20 M/D</td><td>21%</td></tr>
+                <tr><td>AI 매칭 엔진</td><td>14 M/D</td><td>15%</td></tr>
+                <tr><td>프론트엔드</td><td>16 M/D</td><td>17%</td></tr>
+                <tr><td>백엔드 (Rhymix 연동)</td><td>12 M/D</td><td>12%</td></tr>
+                <tr><td>QA/마이그레이션/배포</td><td>4 M/D</td><td>4%</td></tr>
+                <tr><th>합계</th><th>96 M/D</th><th>100%</th></tr>
+              </table>
+
+              <h2>기능별 상세 공수</h2>
+              <table>
+                <thead>
+                  <tr><th>기능</th><th>세부 작업</th><th>담당</th><th>공수 (M/D)</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td rowspan="2">매칭 로직 기획</td><td>샘플 상담 일지 분석, 결/S.F.C 평가 기준 수립</td><td>기획</td><td>8</td></tr>
+                  <tr><td>매칭 로직 정의서 · PRD · 화면 설계</td><td>기획</td><td>10</td></tr>
+                  <tr><td rowspan="2">디자인</td><td>매니저 대시보드 UI/UX (리스트·우측 패널·분석표)</td><td>디자인</td><td>8</td></tr>
+                  <tr><td>고객용 성향 테스트 UI</td><td>디자인</td><td>4</td></tr>
+                  <tr><td rowspan="3">AI 데이터 파이프라인</td><td>Rhymix DB 텍스트 일괄 추출 스크립트</td><td>AI/BE</td><td>4</td></tr>
+                  <tr><td>PII 자동 마스킹 모듈 (정규식 + NER)</td><td>AI/BE</td><td>5</td></tr>
+                  <tr><td>LLM 정제·스키마 추출, 2만 건 배치(재시도·체크포인트)</td><td>AI/BE</td><td>11</td></tr>
+                  <tr><td rowspan="2">AI 매칭 엔진</td><td>결×S.F.C 교차 분석 적합도 산출 알고리즘</td><td>AI/BE</td><td>9</td></tr>
+                  <tr><td>추천 순위화·정렬 로직, 점수 튜닝</td><td>AI/BE</td><td>5</td></tr>
+                  <tr><td rowspan="2">프론트엔드</td><td>매니저 대시보드 (리스트·우측 패널·분석 차트)</td><td>FE</td><td>11</td></tr>
+                  <tr><td>고객용 성향 테스트 웹 (문항·결과 제출)</td><td>FE</td><td>5</td></tr>
+                  <tr><td rowspan="2">백엔드</td><td>Rhymix DB 연동 REST API (조회·매핑·업데이트)</td><td>BE</td><td>8</td></tr>
+                  <tr><td>확장 변수 자동 매핑, 테스트 응답 실시간 연동</td><td>BE</td><td>4</td></tr>
+                  <tr><td>QA/배포</td><td>2만 건 마이그레이션 검증, 통합 테스트, 배포</td><td>공통</td><td>4</td></tr>
+                </tbody>
+              </table>
+
+              <h2>산정 기준</h2>
+              <ul>
+                <li>1 M/D = 8시간 기준 (1인 1일 작업량)</li>
+                <li>주 5일 근무 기준</li>
+                <li>버퍼 10~15% 포함</li>
+                <li>유사 프로젝트 수행 경험 기반 효율적 개발 (검증된 파이프라인·대시보드 자산 재활용)</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <!-- PAGE: PRD -->
+        <div id="page-prd" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>PRD (Product Requirements Document)</h1>
+              <blockquote>프로젝트 요구사항을 정의하고 기능 범위를 명확히 합니다.</blockquote>
+
+              <h2>1. 프로젝트 배경 및 목적</h2>
+              <p>당사(결혼정보회사)는 Rhymix 기반 매칭 관리자 페이지를 운영하며 약 2만 명의 누적 회원을 보유하고 있습니다. 기존 시스템과 회원 DB는 유지하되, 매칭 정확도를 극대화하기 위해 결 검사 및 S.F.C 심층인연 검사 기반 AI 매칭 시스템을 별도로 구축·연동하는 것이 목표입니다. 과거 비정형 상담 일지를 LLM으로 정형 데이터화하고, 매니저가 직관적으로 매칭 점수와 프로필을 확인하는 실무형 대시보드와 종이 설문지를 대체할 고객용 테스트 화면까지 자체 개발하는 풀스펙 구축을 지향합니다.</p>
+
+              <h2>2. 사용자 정의</h2>
+              <table>
+                <thead>
+                  <tr><th>사용자 유형</th><th>설명</th><th>주요 기능</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>매칭 매니저</td><td>회원 매칭 업무를 수행하는 내부 담당자</td><td>회원 검색, AI 추천 상대 리스트 확인, S.F.C 분석표 열람, 매칭 의사결정</td></tr>
+                  <tr><td>운영 관리자</td><td>데이터·파이프라인 운영 담당자</td><td>배치 실행/모니터링, 데이터 부족 회원 식별, 테스트 발송 관리</td></tr>
+                  <tr><td>고객(회원)</td><td>성향 테스트 응답 대상 회원</td><td>간이 성향 테스트 응답, 결과 제출</td></tr>
+                </tbody>
+              </table>
+
+              <h2>3. 기능 요구사항</h2>
+              <h3>3.1 기존 DB 정형 데이터 추출 및 변환</h3>
+              <ul>
+                <li><strong>[필수]</strong> 샘플 상담 일지 분석 → 결 유형 및 S.F.C 점수 산출 평가 기준(로직) 기획·수립</li>
+                <li><strong>[필수]</strong> Rhymix DB 내 과거 상담 일지·텍스트 데이터 일괄 추출 스크립트</li>
+                <li><strong>[필수]</strong> 추출 전 이름·연락처 등 PII 자동 마스킹 처리</li>
+                <li><strong>[필수]</strong> LLM 프롬프트 엔지니어링으로 결 유형·S.F.C 가중치 점수 자동 추출</li>
+                <li><strong>[필수]</strong> 추출 정형 데이터를 Rhymix DB 신규 확장 변수에 자동 매핑·업데이트</li>
+              </ul>
+              <h3>3.2 성향 테스트 분석 및 데이터 브릿지</h3>
+              <ul>
+                <li><strong>[필수]</strong> 데이터가 부족한 회원 식별 로직</li>
+                <li><strong>[필수]</strong> 간이 성향 테스트 문항 기획 지원 및 테스트 웹 페이지(UI) 자체 개발</li>
+                <li><strong>[필수]</strong> 테스트 완료 응답을 Rhymix DB에 실시간 연동·업데이트</li>
+              </ul>
+              <h3>3.3 실무형 매니저 대시보드 및 Rhymix 연동</h3>
+              <ul>
+                <li><strong>[필수]</strong> 남녀 회원 결 유형·S.F.C 점수 교차 분석 적합도 산출 매칭 알고리즘</li>
+                <li><strong>[필수]</strong> 회원 선택 시 AI 추천 상대 리스트 점수·순위 정렬 노출</li>
+                <li><strong>[필수]</strong> 리스트 클릭 시 화면 이동 없이 우측 패널 상세 프로필·S.F.C 분석표 즉시 노출</li>
+                <li><strong>[필수]</strong> 기존 Rhymix 관리자 페이지 → 신규 대시보드 이동 연동 체계</li>
+              </ul>
+
+              <h2>4. 비기능 요구사항</h2>
+              <table>
+                <thead>
+                  <tr><th>항목</th><th>요구사항</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>성능/규격</td><td>2만 건 배치 처리 시 누락·서버 다운 없는 안정적 파이프라인 (재시도·체크포인트·재개 지원)</td></tr>
+                  <tr><td>보안/인증</td><td>외부 LLM API 전송 시 PII 마스킹 등 보안 가이드라인 준수, 마스킹 매핑 분리 저장, 전송 감사 로그</td></tr>
+                  <tr><td>연동성</td><td>Rhymix DB(MySQL)를 단일 진실 공급원으로 두고 REST API 기반 분리형 연동</td></tr>
+                  <tr><td>확장성</td><td>채점 기준·프롬프트 변경 시 재처리가 용이한 모듈형 파이프라인</td></tr>
+                </tbody>
+              </table>
+
+              <h2>5. 기술 제약사항</h2>
+              <ul>
+                <li>기존 Rhymix(PHP) CMS 및 회원 DB 구조 유지 — 직접 수정 최소화, 확장 변수 방식 활용</li>
+                <li>AI 엔진은 Python(LangChain/OpenAI API)으로 분리 구축, React 대시보드는 API로만 통신</li>
+                <li>민감정보의 외부 LLM 전송은 마스킹 후에만 허용</li>
+                <li>명문화된 채점 기준표·테스트 문항 부재 → 파트너가 데이터 분석으로 도출 (기획 업무 포함)</li>
+              </ul>
+
+              <h2>6. 범위 외 사항 (Out of Scope)</h2>
+              <ul>
+                <li>기존 Rhymix 시스템 자체의 기능 개편·디자인 리뉴얼</li>
+                <li>회원 모바일 앱 신규 개발</li>
+                <li>결제·정산 시스템 구축</li>
+                <li>외부 LLM API 토큰 비용 및 서버 호스팅 비용</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <!-- PAGE: 일정 제안 -->
+        <div id="page-timeline" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>일정 제안</h1>
+              <blockquote>총 90일 기준 단계별 마일스톤 및 산출물을 제안합니다. 클라이언트 제시 마일스톤(3주·6주·9주·12주)에 정렬하였습니다.</blockquote>
+
+              <h2>전체 일정 요약</h2>
+              <table>
+                <thead>
+                  <tr><th>단계</th><th>기간</th><th>주요 산출물</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Phase 1: 데이터 분석 & 매칭 로직 기획</td><td>Day 1–21 (~3주차)</td><td>매칭 로직 정의서, 채점 프롬프트 확정, PRD, 화면 설계</td></tr>
+                  <tr><td>Phase 2: 파이프라인 & 테스트 UI</td><td>Day 22–42 (~6주차)</td><td>PII 마스킹·LLM 파이프라인, 2만 건 마이그레이션, 테스트 UI</td></tr>
+                  <tr><td>Phase 3: 매칭 엔진 & 대시보드 연동</td><td>Day 43–63 (~9주차)</td><td>매칭 알고리즘, 매니저 대시보드, Rhymix 연동 데모</td></tr>
+                  <tr><td>Phase 4: 통합 QA & 최종 오픈</td><td>Day 64–90 (~12주차)</td><td>통합 테스트, 마이그레이션 리포트, 관리자 매뉴얼, 최종 오픈</td></tr>
+                </tbody>
+              </table>
+            </article>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <h2 class="mb-4 text-sm font-semibold tracking-[0.14em] text-slate-500">상세 타임라인</h2>
+            <div class="timeline">
+              <div class="timeline-item">
+                <p class="text-sm font-semibold tracking-[0.14em] text-sky-700">PHASE 1</p>
+                <h4 class="text-base font-semibold text-slate-900">데이터 분석 & 매칭 로직 기획</h4>
+                <p class="mb-1 text-xs font-semibold text-amber-600">Day 1–21</p>
+                <p class="text-sm leading-7 text-slate-600">샘플 상담 일지 분석, 결/S.F.C 채점 기준 수립, 프롬프트 확정, PRD 및 대시보드·테스트 UI 화면 설계, Rhymix DB 구조 분석</p>
+                <ul class="mt-2 list-disc pl-5 text-sm text-slate-500">
+                  <li>산출물: 매칭 로직 정의서, 확정 프롬프트, PRD, 와이어프레임/Figma 시안</li>
+                </ul>
+              </div>
+              <div class="timeline-item">
+                <p class="text-sm font-semibold tracking-[0.14em] text-sky-700">PHASE 2</p>
+                <h4 class="text-base font-semibold text-slate-900">데이터 파이프라인 & 고객용 테스트 UI</h4>
+                <p class="mb-1 text-xs font-semibold text-amber-600">Day 22–42</p>
+                <p class="text-sm leading-7 text-slate-600">DB 추출 스크립트, PII 마스킹 모듈, LLM 정제 파이프라인 구축, 2만 건 배치 마이그레이션, 데이터 부족 회원 식별, 성향 테스트 웹 개발 및 DB 실시간 연동</p>
+                <ul class="mt-2 list-disc pl-5 text-sm text-slate-500">
+                  <li>산출물: 데이터 마이그레이션 1차 결과, 테스트 UI 동작본</li>
+                </ul>
+              </div>
+              <div class="timeline-item">
+                <p class="text-sm font-semibold tracking-[0.14em] text-sky-700">PHASE 3</p>
+                <h4 class="text-base font-semibold text-slate-900">매칭 엔진 & 매니저 대시보드 연동</h4>
+                <p class="mb-1 text-xs font-semibold text-amber-600">Day 43–63</p>
+                <p class="text-sm leading-7 text-slate-600">결×S.F.C 교차 분석 매칭 알고리즘, 추천 순위화, React 대시보드(리스트·우측 패널·분석표), Rhymix 관리자 → 대시보드 연동 체계, 연동 데모</p>
+                <ul class="mt-2 list-disc pl-5 text-sm text-slate-500">
+                  <li>산출물: 매칭 엔진, 대시보드 데모, 연동 동작 확인</li>
+                </ul>
+              </div>
+              <div class="timeline-item">
+                <p class="text-sm font-semibold tracking-[0.14em] text-sky-700">PHASE 4</p>
+                <h4 class="text-base font-semibold text-slate-900">통합 QA & 최종 오픈</h4>
+                <p class="mb-1 text-xs font-semibold text-amber-600">Day 64–90</p>
+                <p class="text-sm leading-7 text-slate-600">전체 2만 건 마이그레이션 검증, 통합 테스트, 성능·안정성 점검, 관리자 매뉴얼 작성, 배포 및 최종 오픈</p>
+                <ul class="mt-2 list-disc pl-5 text-sm text-slate-500">
+                  <li>산출물: 마이그레이션 결과 리포트, 관리자 매뉴얼, 소스 코드 원본, 최종 오픈</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h2>마일스톤 체크포인트</h2>
+              <table>
+                <thead>
+                  <tr><th>마일스톤</th><th>시점</th><th>검수 기준</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>M1: 매칭 로직·프롬프트 확정</td><td>~3주차 (Day 21)</td><td>매칭 로직 정의서 및 채점 프롬프트 승인</td></tr>
+                  <tr><td>M2: 마이그레이션·테스트 UI 완료</td><td>~6주차 (Day 42)</td><td>2만 건 마이그레이션 결과 및 테스트 UI 동작 확인</td></tr>
+                  <tr><td>M3: 매칭 엔진·대시보드 연동 데모</td><td>~9주차 (Day 63)</td><td>대시보드 추천·연동 데모 확인</td></tr>
+                  <tr><td>M4: 최종 오픈</td><td>~12주차 (Day 90)</td><td>통합 테스트 통과, 리포트·매뉴얼·소스 인계</td></tr>
+                </tbody>
+              </table>
+
+              <h2>커뮤니케이션 계획</h2>
+              <table>
+                <tr><th>항목</th><th>방식</th><th>주기</th></tr>
+                <tr><td>일일 진행 공유</td><td>Slack / 카카오톡</td><td>매일</td></tr>
+                <tr><td>주간 미팅</td><td>Zoom / Google Meet</td><td>주 1회</td></tr>
+                <tr><td>마일스톤 리뷰</td><td>화면 공유 + 문서</td><td>단계 완료 시</td></tr>
+                <tr><td>이슈 트래킹</td><td>GitHub Issues</td><td>상시</td></tr>
+              </table>
+            </article>
+          </div>
+        </div>
+
+        <!-- PAGE: 포트폴리오 -->
+        <div id="page-portfolio" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>유사 프로젝트 경험</h1>
+              <blockquote>본 프로젝트와 유사한 기능/기술 스택을 활용한 수행 경험을 소개합니다.</blockquote>
+            </article>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">LLM</p>
+              <p class="mt-1 text-xs text-slate-500">비정형→정형 파이프라인</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">2만 명</p>
+              <p class="mt-1 text-xs text-slate-500">대량 데이터 처리</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">매칭</p>
+              <p class="mt-1 text-xs text-slate-500">알고리즘·플랫폼 경험</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">PII</p>
+              <p class="mt-1 text-xs text-slate-500">민감정보 보안 처리</p>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft backdrop-blur md:p-8">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-sky-100 text-sky-700 border-sky-200">AI / 자동화</div>
+              <h3 class="text-lg font-semibold tracking-tight text-slate-900">AI-Native 개발 프레임워크 (LLM 오케스트레이션 · 문서 인텔리전스)</h3>
+              <p class="mt-1 text-xs text-slate-400">AI 개발 자동화 / LLM · 2026.01–2026.03</p>
+              <div class="mt-3 doc-content">
+                <h4>프로젝트 개요</h4>
+                <p>다종 LLM(Claude, Gemini 등)을 단일 오케스트레이터로 통합하고, 비정형 문서(PDF/DOCX/XLSX)를 구조화 데이터로 변환·요구사항 추출하는 문서 인텔리전스 파이프라인을 포함한 AI 기반 개발 운영 프레임워크입니다.</p>
+                <h4>핵심 기능</h4>
+                <ul>
+                  <li>LLM 프롬프트 엔지니어링 + JSON Schema(19개 계약) 강제 출력으로 추출 일관성 확보</li>
+                  <li>비정형 → 구조화 데이터 변환, 교차 참조·모순 탐지·요구사항 자동 추출</li>
+                  <li>환각 감지기·시크릿 스캐너 등 안전장치, React 19 실시간 대시보드</li>
+                </ul>
+                <h4>본 프로젝트와의 유사점</h4>
+                <p>본 과업의 핵심인 <strong>LLM 비정형 데이터 정제 · 프롬프트 엔지니어링 · 스키마 기반 정형 추출</strong>과 직접 일치합니다. 상담 일지 → 결/S.F.C 점수 추출 파이프라인 설계에 그대로 적용 가능합니다.</p>
+                <h4>기술 스택</h4>
+                <div class="flex flex-wrap gap-1.5 not-prose">
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">LLM SDK</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">JSON Schema</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">TypeScript</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">React 19</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Document AI</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft backdrop-blur md:p-8">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-sky-100 text-sky-700 border-sky-200">B2B SaaS / 핀테크</div>
+              <h3 class="text-lg font-semibold tracking-tight text-slate-900">Series B — AI 보고서 · 데이터 정형화 · 실무 대시보드 플랫폼</h3>
+              <p class="mt-1 text-xs text-slate-400">B2B SaaS / 핀테크 · 2023.11–2024.12</p>
+              <div class="mt-3 doc-content">
+                <h4>프로젝트 개요</h4>
+                <p>파편화된 비정형 업무 데이터를 단일 시스템으로 통합하고, ChatGPT API 연동으로 입력 데이터 기반 보고서를 자동 생성하는 올인원 SaaS 플랫폼입니다. 50+ 페이지 규모의 실무형 대시보드와 금융기관급 보안 아키텍처를 구축했습니다.</p>
+                <h4>핵심 기능</h4>
+                <ul>
+                  <li>AI 보고서 자동 생성 (LLM API 연동, 입력 데이터 → 분석 문서)</li>
+                  <li>50+ 페이지 실무 대시보드, 실시간 데이터 조회·분석</li>
+                  <li>5중 보안 + 본인인증 + 감사 로그로 민감 데이터 보호</li>
+                </ul>
+                <h4>본 프로젝트와의 유사점</h4>
+                <p>LLM API 연동 자동 분석, <strong>대량 데이터의 실무형 대시보드 시각화</strong>, 민감정보 보안 처리 경험이 매니저 대시보드 및 S.F.C 분석표 구현과 직접 연결됩니다.</p>
+                <h4>기술 스택</h4>
+                <div class="flex flex-wrap gap-1.5 not-prose">
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Next.js</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">NestJS</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">MySQL</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">ChatGPT API</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">AWS</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft backdrop-blur md:p-8">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-sky-100 text-sky-700 border-sky-200">매칭 / 네트워킹 플랫폼</div>
+              <h3 class="text-lg font-semibold tracking-tight text-slate-900">Connectin — 프로필 기반 매칭·탐색 플랫폼</h3>
+              <p class="mt-1 text-xs text-slate-400">B2B 네트워킹 / SaaS · 2025.05–2025.08</p>
+              <div class="mt-3 doc-content">
+                <h4>프로젝트 개요</h4>
+                <p>프로필 데이터를 기반으로 사용자 간 매칭·탐색을 제공하는 네트워킹 플랫폼입니다. 12개 마이크로서비스, 63개 API로 프로필·탐색·메시징을 구현하고 E2E 암호화로 민감 데이터를 보호했습니다.</p>
+                <h4>핵심 기능</h4>
+                <ul>
+                  <li>프로필 기반 매칭·근거리 탐색 및 추천</li>
+                  <li>63개 REST API 기반 분리형 백엔드 아키텍처</li>
+                  <li>Signal Protocol E2E 암호화 — 민감 정보 보호</li>
+                </ul>
+                <h4>본 프로젝트와의 유사점</h4>
+                <p><strong>프로필 속성 기반 매칭·추천·순위화 알고리즘</strong>과 REST API 분리형 연동 경험이 결/S.F.C 교차 분석 매칭 엔진 및 Rhymix DB ↔ React 대시보드 연동 구조에 직접 적용됩니다.</p>
+                <h4>기술 스택</h4>
+                <div class="flex flex-wrap gap-1.5 not-prose">
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">React / Next.js</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Express</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">PostgreSQL</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">REST API</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">AWS / Docker</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-sky-200/70 bg-gradient-to-br from-sky-50 to-brand-50 p-6 text-center shadow-soft md:p-10">
+            <h2 class="text-xl font-bold tracking-tight text-slate-900 md:text-2xl">함께 만들어 가겠습니다</h2>
+            <p class="mx-auto mt-3 max-w-lg text-sm leading-7 text-slate-600">프로젝트에 대해 더 자세한 논의를 원하시면 미팅을 신청해 주세요.</p>
+          </div>
+        </div>
+
+        <!-- ─── Bottom Page Navigation ─── -->
+        <div id="page-nav" class="mt-6 flex items-center justify-between gap-4" style="display:none;">
+          <a id="nav-prev" href="#home"
+             class="group flex items-center gap-2 rounded-2xl border border-slate-200/70 bg-white/90 px-5 py-3 shadow-soft backdrop-blur transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+            <svg class="w-5 h-5 text-slate-400 transition group-hover:text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+            <span>
+              <span class="block text-xs text-slate-400">이전</span>
+              <span id="nav-prev-label" class="block text-sm font-semibold text-slate-700 group-hover:text-sky-700">홈</span>
+            </span>
+          </a>
+          <a id="nav-next" href="#overview"
+             class="group flex items-center gap-2 rounded-2xl border border-slate-200/70 bg-white/90 px-5 py-3 shadow-soft backdrop-blur transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white text-right ml-auto">
+            <span>
+              <span class="block text-xs text-slate-400">다음</span>
+              <span id="nav-next-label" class="block text-sm font-semibold text-slate-700 group-hover:text-sky-700">프로젝트 소개</span>
+            </span>
+            <svg class="w-5 h-5 text-slate-400 transition group-hover:text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+
+      </main>
+    </div>
+
+    <footer class="mt-10 border-t border-slate-200 pt-6 text-xs text-slate-500">
+      &copy; 2026 &middot; 본 제안서는 결혼정보 Rhymix 연동 AI 매칭 시스템 및 대시보드 구축 프로젝트를 위해 작성되었습니다.
+    </footer>
+  </div>
+
+  <!-- ─── SPA Router ─── -->
+  <script>
+    const pages = ['home', 'overview', 'estimate', 'manday', 'prd', 'timeline', 'portfolio'];
+    const pageLabels = {
+      home: '홈', overview: '프로젝트 소개', estimate: '견적서',
+      manday: '공수계산서', prd: 'PRD', timeline: '일정 제안', portfolio: '유사 프로젝트 경험'
+    };
+
+    function navigate(pageId) {
+      if (!pages.includes(pageId)) pageId = 'home';
+      document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
+      const target = document.getElementById('page-' + pageId);
+      if (target) target.classList.add('active');
+      document.querySelectorAll('.nav-link').forEach(link => {
+        if (link.dataset.page === pageId) {
+          link.className = 'nav-link block rounded-xl border px-3 py-2 text-sm border-sky-200 bg-sky-50 font-medium text-sky-700';
+        } else {
+          link.className = 'nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900';
+        }
+      });
+      updatePageNav(pageId);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      closeSidebar();
+    }
+
+    function updatePageNav(pageId) {
+      const nav = document.getElementById('page-nav');
+      const idx = pages.indexOf(pageId);
+      const prevBtn = document.getElementById('nav-prev');
+      const nextBtn = document.getElementById('nav-next');
+      const prevLabel = document.getElementById('nav-prev-label');
+      const nextLabel = document.getElementById('nav-next-label');
+      nav.style.display = (pageId === 'home') ? 'none' : 'flex';
+      if (idx > 0) {
+        prevBtn.href = '#' + pages[idx - 1];
+        prevLabel.textContent = pageLabels[pages[idx - 1]];
+        prevBtn.style.visibility = 'visible';
+      } else {
+        prevBtn.style.visibility = 'hidden';
+      }
+      if (idx < pages.length - 1) {
+        nextBtn.href = '#' + pages[idx + 1];
+        nextLabel.textContent = pageLabels[pages[idx + 1]];
+        nextBtn.style.visibility = 'visible';
+      } else {
+        nextBtn.style.visibility = 'hidden';
+      }
+    }
+
+    function closeSidebar() {
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('sidebar-backdrop').classList.remove('open');
+    }
+
+    function handleHash() {
+      const hash = (location.hash || '#home').replace('#', '');
+      navigate(hash);
+    }
+    window.addEventListener('hashchange', handleHash);
+    window.addEventListener('DOMContentLoaded', handleHash);
+
+    document.getElementById('sidebar-toggle').addEventListener('click', function() {
+      document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('sidebar-backdrop').classList.toggle('open');
+    });
+  </script>
+</body>
+</html>
